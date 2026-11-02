@@ -1,5 +1,6 @@
 package ru.mipt.bit.platformer.app;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -9,7 +10,9 @@ import com.badlogic.gdx.utils.Disposable;
 
 import ru.mipt.bit.platformer.assets.LevelMapAssets;
 import ru.mipt.bit.platformer.model.MotionState;
+import ru.mipt.bit.platformer.model.TileBlocker;
 import ru.mipt.bit.platformer.model.TilePosition;
+import ru.mipt.bit.platformer.model.bullet.Bullet;
 import ru.mipt.bit.platformer.model.level.LevelLayout;
 import ru.mipt.bit.platformer.rendering.GameWorldRenderer;
 import ru.mipt.bit.platformer.rendering.LevelMapRenderer;
@@ -18,12 +21,11 @@ import ru.mipt.bit.platformer.rendering.ObstacleRenderer;
 import ru.mipt.bit.platformer.rendering.TankRenderer;
 import ru.mipt.bit.platformer.rendering.TilePositioning;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneGraphicsBuilder {
-    public GameWorldRenderer build(LevelLayout layout, List<? extends MotionState> tanks,
-                                   List<? extends TilePosition> trees, List<Disposable> ownedResources) {
+    public GameWorldRenderer build(LevelLayout layout,
+                                   List<Disposable> ownedResources) {
         LevelMapAssets assets = new LevelMapAssets("level.tmx", layout.getWidth(), layout.getHeight());
         ownedResources.add(assets);
         TilePositioning positioning = createTilePositioning(assets);
@@ -31,10 +33,11 @@ public final class SceneGraphicsBuilder {
         ownedResources.add(batch);
         TextureRegion tankTexture = loadTexture("images/tank_blue.png", ownedResources);
         TextureRegion treeTexture = loadTexture("images/greenTree.png", ownedResources);
-        List<ObjectView> views = createViews(tanks, trees, positioning, tankTexture, treeTexture);
+        TextureRegion bulletTexture = createBulletTexture(ownedResources);
         LevelMapRenderer mapRenderer = new LevelMapRenderer(batch, assets);
         ownedResources.add(mapRenderer);
-        return new GameWorldRenderer(batch, mapRenderer::render, views);
+        return new GameWorldRenderer(batch, mapRenderer::render, object ->
+                createView(object, tankTexture, treeTexture, bulletTexture, positioning));
     }
 
     private TilePositioning createTilePositioning(LevelMapAssets assets) {
@@ -42,17 +45,32 @@ public final class SceneGraphicsBuilder {
         return new TilePositioning(groundLayer.getTileWidth(), groundLayer.getTileHeight());
     }
 
-    static List<ObjectView> createViews(List<? extends MotionState> tanks, List<? extends TilePosition> trees,
-                                        TilePositioning positioning, TextureRegion tankTexture,
-                                        TextureRegion treeTexture) {
-        List<ObjectView> views = new ArrayList<>(tanks.size() + trees.size());
-        for (MotionState tank : tanks) {
-            views.add(new TankRenderer(tank, tankTexture, positioning));
+    static ObjectView createView(TilePosition object, TextureRegion tankTexture,
+                                  TextureRegion treeTexture, TextureRegion bulletTexture,
+                                  TilePositioning positioning) {
+        if (object instanceof MotionState) {
+            return new TankRenderer((MotionState) object, tankTexture, positioning);
         }
-        for (TilePosition tree : trees) {
-            views.add(new ObstacleRenderer(tree, treeTexture, positioning));
+        if (object instanceof TileBlocker) {
+            return new ObstacleRenderer(object, treeTexture, positioning);
         }
-        return views;
+        if (object instanceof Bullet) {
+            return new ObstacleRenderer(object, bulletTexture, positioning);
+        }
+        throw new IllegalArgumentException("No view for " + object.getClass().getName());
+    }
+
+    private TextureRegion createBulletTexture(List<Disposable> ownedResources) {
+        Pixmap pixels = new Pixmap(8, 8, Pixmap.Format.RGBA8888);
+        try {
+            pixels.setColor(1f, 0.85f, 0.2f, 1f);
+            pixels.fillCircle(3, 3, 3);
+            Texture texture = new Texture(pixels);
+            ownedResources.add(texture);
+            return new TextureRegion(texture);
+        } finally {
+            pixels.dispose();
+        }
     }
 
     private TextureRegion loadTexture(String path, List<Disposable> ownedResources) {
