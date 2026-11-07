@@ -26,6 +26,7 @@ public class ShootingTest {
     private final List<TilePosition> visible = new ArrayList<>();
 
     public ShootingTest() {
+        new CombatSystem(world);
         world.addListener(new WorldListener() {
             public void objectAdded(TilePosition object) { visible.add(object); }
             public void objectRemoved(TilePosition object) { assertTrue(visible.remove(object)); }
@@ -62,11 +63,12 @@ public class ShootingTest {
         assertTrue(world.canMoveTo(tree.getTileCoordinates()));
     }
 
-    @Test public void initialObstaclesSkipDestroyedObjects() {
+    @Test public void attachingCombatRemovesDestroyedInitialObstacles() {
         FragileTree tree = new FragileTree();
         tree.takeDamage(3);
 
         GameWorld scene = new GameWorld(List.of(), new LevelBounds(2, 1), List.of(tree));
+        new CombatSystem(scene);
 
         assertTrue(scene.canMoveTo(tree.getTileCoordinates()));
     }
@@ -84,7 +86,7 @@ public class ShootingTest {
 
     @Test public void adjacentHitUsesConfiguredDamageAndDeathRequiresNegativeHealth() {
         Tank shooter = new Tank(0, 0, 0.4f, 2, 2);
-        Tank target = new Tank(1, 0);
+        Tank target = new Tank(1, 0, 0.4f, 2);
         world.add(shooter);
         world.add(target);
         new ShootCommand(shooter, world::add).run();
@@ -104,7 +106,7 @@ public class ShootingTest {
     @Test public void largeDeltaChecksEveryCellAndStopsAtFirstObstacle() {
         Tank shooter = new Tank(0, 0);
         Tree tree = new Tree(3, 0);
-        Tank target = new Tank(5, 0);
+        Tank target = new Tank(5, 0, 0.4f, 2);
         world.add(shooter);
         world.add(tree);
         world.add(target);
@@ -144,8 +146,8 @@ public class ShootingTest {
     }
 
     @Test public void movingOwnerDoesNotAbsorbItsOwnShot() {
-        Tank shooter = new Tank(0, 0);
-        Tank target = new Tank(2, 0);
+        Tank shooter = new Tank(0, 0, 0.4f, 2);
+        Tank target = new Tank(2, 0, 0.4f, 2);
         world.add(shooter);
         world.add(target);
         shooter.tryMove(Direction.RIGHT, world::canMoveTo);
@@ -160,7 +162,7 @@ public class ShootingTest {
 
     @Test public void collectsAllCommandsBeforeExecutingAndDeadAiCannotShoot() {
         Tank player = new Tank(0, 0, 0.4f, 2, 3);
-        Tank enemy = new Tank(1, 0);
+        Tank enemy = new Tank(1, 0, 0.4f, 2);
         world.add(player);
         world.add(enemy);
         TestInput input = new TestInput();
@@ -217,7 +219,7 @@ public class ShootingTest {
 
     @Test public void hitsTheReservedDestinationOfAMovingTank() {
         Tank shooter = new Tank(0, 0);
-        Tank target = new Tank(2, 1);
+        Tank target = new Tank(2, 1, 0.4f, 2);
         world.add(shooter);
         world.add(target);
         target.tryMove(Direction.DOWN, world::canMoveTo);
@@ -244,8 +246,9 @@ public class ShootingTest {
 
     private int shootAtDepartingTank(float elapsedBeforeShot, float... frames) {
         GameWorld scene = new GameWorld(new LevelBounds(12, 3));
+        new CombatSystem(scene);
         Tank shooter = new Tank(0, 0);
-        Tank target = new Tank(2, 0);
+        Tank target = new Tank(2, 0, 0.4f, 2);
         scene.add(shooter);
         scene.add(target);
         target.tryMove(Direction.UP, scene::canMoveTo);
@@ -273,6 +276,63 @@ public class ShootingTest {
         world.removeListener(listener);
         world.remove(tree);
         assertTrue(visible.isEmpty());
+    }
+
+    @Test public void collisionNotifiesAllListenersOfAdditionBeforeRemoval() {
+        List<String> events = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            final int listener = i;
+            world.addListener(new WorldListener() {
+                public void objectAdded(TilePosition object) { events.add(listener + ":add"); }
+                public void objectRemoved(TilePosition object) { events.add(listener + ":remove"); }
+            });
+        }
+        world.add(new Bullet(new Tank(0, 0), new GridPoint2(-1, 0), Direction.LEFT, 1));
+        assertEquals(List.of("0:add", "1:add", "0:remove", "1:remove"), events);
+    }
+
+    @Test public void destroyedTankIsRejectedAndExternallyDestroyedTankIsRemoved() {
+        Tank dead = new Tank(1, 0, 0.4f, 0);
+        dead.takeDamage(1);
+        world.add(dead);
+        assertTrue(visible.isEmpty());
+        Tank target = new Tank(2, 0, 0.4f, 0);
+        world.add(target);
+        target.takeDamage(1);
+        world.update(0f);
+        assertTrue(visible.isEmpty());
+        assertTrue(world.canMoveTo(new GridPoint2(2, 0)));
+    }
+
+    @Test public void attachingCombatNormalizesExistingObjects() {
+        GameWorld scene = new GameWorld(new LevelBounds(3, 1));
+        Tank dead = new Tank(0, 0, 0.4f, 0);
+        dead.takeDamage(1);
+        Tank target = new Tank(1, 0, 0.4f, 2);
+        Bullet bullet = new Bullet(new Tank(0, 0), new GridPoint2(1, 0), Direction.RIGHT, 1);
+        scene.add(dead);
+        scene.add(target);
+        scene.add(bullet);
+        List<TilePosition> objects = new ArrayList<>();
+        scene.addListener(new WorldListener() {
+            public void objectAdded(TilePosition object) { objects.add(object); }
+            public void objectRemoved(TilePosition object) { assertTrue(objects.remove(object)); }
+        });
+
+        new CombatSystem(scene);
+
+        assertEquals(List.of(target), objects);
+        assertEquals(1, target.getHealth());
+        assertTrue(scene.canMoveTo(new GridPoint2(0, 0)));
+    }
+
+    @Test public void tankRegisteredOnlyAsUpdatableBlocksAndReceivesDamage() {
+        Tank target = new Tank(1, 0, 0.4f, 2);
+        GameWorld scene = new GameWorld(List.of(target), new LevelBounds(3, 1), List.of());
+        new CombatSystem(scene);
+        assertFalse(scene.canMoveTo(new GridPoint2(1, 0)));
+        new Tank(0, 0).shoot(scene::add);
+        assertEquals(1, target.getHealth());
     }
 
     @Test(expected = IllegalArgumentException.class)

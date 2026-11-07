@@ -7,13 +7,25 @@ public final class TankControls {
     private final List<TankControlStrategy> strategies;
     private final List<Runnable> commands;
 
+    public TankControls() {
+        this(List.of());
+    }
+
     public TankControls(List<TankControlStrategy> strategies) {
         this(strategies, new ArrayList<>());
     }
 
     public TankControls(List<TankControlStrategy> strategies, List<Runnable> commands) {
-        this.strategies = List.copyOf(strategies);
+        this.strategies = new ArrayList<>(strategies);
         this.commands = commands;
+    }
+
+    public void addStrategy(TankControlStrategy strategy) {
+        strategies.add(strategy);
+    }
+
+    public void submit(Runnable command) {
+        commands.add(command);
     }
 
     public void controlTanks() {

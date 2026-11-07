@@ -9,6 +9,8 @@ import ru.mipt.bit.platformer.input.TankControls;
 import ru.mipt.bit.platformer.input.ai.RandomTankController;
 import ru.mipt.bit.platformer.input.command.MoveCommand;
 import ru.mipt.bit.platformer.input.command.ShootCommand;
+import ru.mipt.bit.platformer.input.command.ToggleHealthBarsCommand;
+import ru.mipt.bit.platformer.input.keyboard.KeyboardController;
 import ru.mipt.bit.platformer.input.keyboard.TankKeyboardController;
 import ru.mipt.bit.platformer.level.LevelGenerator;
 import ru.mipt.bit.platformer.model.level.LevelBounds;
@@ -17,11 +19,14 @@ import ru.mipt.bit.platformer.model.obstacle.Tree;
 import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
 import ru.mipt.bit.platformer.rendering.GameWorldRenderer;
+import ru.mipt.bit.platformer.world.CombatSystem;
 import ru.mipt.bit.platformer.world.GameWorld;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+
+import static com.badlogic.gdx.Input.Keys.L;
 
 public final class GameSceneBuilder {
     private static final int RANDOM_TANK_COUNT = 3;
@@ -48,19 +53,21 @@ public final class GameSceneBuilder {
 
         Tank player = createPlayer(layout);
         List<Tank> computerTanks = spawnComputerTanks(layout, random);
-        List<Tank> tanks = collectTanks(player, computerTanks);
-        List<Tree> trees = createTrees(layout);
 
+        ToggleHealthBarsCommand toggleHealthBars = new ToggleHealthBarsCommand();
         GameWorld world = new GameWorld(new LevelBounds(layout.getWidth(), layout.getHeight()));
-        GameWorldRenderer worldRenderer = new SceneGraphicsBuilder().build(layout, ownedResources);
+        new CombatSystem(world);
+        GameWorldRenderer worldRenderer = new SceneGraphicsBuilder()
+                .build(layout, ownedResources, toggleHealthBars::isVisible);
         world.addListener(worldRenderer);
-        trees.forEach(world::add);
-        tanks.forEach(world::add);
+        populateWorld(world, layout, player, computerTanks);
+
         TankControls controls = createTankControls(input, player, computerTanks, world, random);
+        Runnable inputHandler = createInputHandler(input, controls, toggleHealthBars);
 
         return new GameSession(
                 world,
-                controls::controlTanks,
+                inputHandler,
                 worldRenderer::render,
                 ownedResources);
     }
@@ -104,19 +111,21 @@ public final class GameSceneBuilder {
         return tanks;
     }
 
-    private List<Tank> collectTanks(Tank player, List<Tank> computerTanks) {
-        List<Tank> tanks = new ArrayList<>();
-        tanks.add(player);
-        tanks.addAll(computerTanks);
-        return tanks;
+    private void populateWorld(GameWorld world, LevelLayout layout, Tank player, List<Tank> computerTanks) {
+        for (GridPoint2 position : layout.getTreePositions()) {
+            world.add(new Tree(position.x, position.y));
+        }
+        world.add(player);
+        computerTanks.forEach(world::add);
     }
 
-    private List<Tree> createTrees(LevelLayout layout) {
-        List<Tree> trees = new ArrayList<>();
-        for (GridPoint2 position : layout.getTreePositions()) {
-            trees.add(new Tree(position.x, position.y));
-        }
-        return trees;
+    private Runnable createInputHandler(Input input, TankControls controls, ToggleHealthBarsCommand toggleHealthBars) {
+        KeyboardController keyboard = new KeyboardController();
+        keyboard.bindJustPressed(toggleHealthBars, L);
+        return () -> {
+            keyboard.handleInput(input);
+            controls.controlTanks();
+        };
     }
 
     private void disposeFailedScene(List<Disposable> resources, Throwable failure) {

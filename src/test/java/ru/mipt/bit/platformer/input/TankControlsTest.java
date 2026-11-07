@@ -32,4 +32,20 @@ public class TankControlsTest {
 
         assertEquals(List.of("original"), calls);
     }
+
+    @Test public void customStrategiesCollectBeforeCommandsExecute() {
+        TankControls controls = new TankControls();
+        List<String> events = new ArrayList<>();
+        controls.addStrategy(() -> {
+            events.add("collect first");
+            controls.submit(() -> events.add("execute first"));
+        });
+        controls.addStrategy(() -> {
+            events.add("collect second");
+            controls.submit(() -> events.add("execute second"));
+        });
+
+        controls.controlTanks();
+        assertEquals(List.of("collect first", "collect second", "execute first", "execute second"), events);
+    }
 }
