@@ -55,36 +55,35 @@ public final class GameSceneBuilder {
         List<Tank> computerTanks = spawnComputerTanks(layout, random);
 
         ToggleHealthBarsCommand toggleHealthBars = new ToggleHealthBarsCommand();
-        GameWorld world = new GameWorld(new LevelBounds(layout.getWidth(), layout.getHeight()));
-        new CombatSystem(world);
-        GameWorldRenderer worldRenderer = new SceneGraphicsBuilder()
-                .build(layout, ownedResources, toggleHealthBars::isVisible);
-        world.addListener(worldRenderer);
+        GameWorld world = createWorld(layout);
+        GameWorldRenderer worldRenderer = attachRenderer(world, layout, player, ownedResources, toggleHealthBars);
         populateWorld(world, layout, player, computerTanks);
 
         TankControls controls = createTankControls(input, player, computerTanks, world, random);
         Runnable inputHandler = createInputHandler(input, controls, toggleHealthBars);
+        return new GameSession(world, inputHandler, worldRenderer::render, ownedResources);
+    }
 
-        return new GameSession(
-                world,
-                inputHandler,
-                worldRenderer::render,
-                ownedResources);
+    private GameWorld createWorld(LevelLayout layout) {
+        GameWorld world = new GameWorld(new LevelBounds(layout.getWidth(), layout.getHeight()));
+        new CombatSystem(world);
+        return world;
+    }
+
+    private GameWorldRenderer attachRenderer(GameWorld world, LevelLayout layout, Tank player,
+                                             List<Disposable> ownedResources, ToggleHealthBarsCommand toggleHealthBars) {
+        GameWorldRenderer renderer = new SceneGraphicsBuilder()
+                .build(layout, player, ownedResources, toggleHealthBars::isVisible);
+        world.addListener(renderer);
+        return renderer;
     }
 
     public static TankControls createTankControls(Input input, Tank player, List<Tank> computerTanks,
                                                   GameWorld world, Random random) {
         List<TankControlStrategy> strategies = new ArrayList<>();
-        List<Runnable> pending = new ArrayList<>();
-        strategies.add(new TankKeyboardController(input, direction -> {
-            if (!player.isDestroyed()) {
-                pending.add(new MoveCommand(player, direction, world::canMoveTo));
-            }
-        }, () -> {
-            if (!player.isDestroyed()) {
-                pending.add(new ShootCommand(player, world::add));
-            }
-        }));
+        strategies.add(TankKeyboardController.withCommands(input,
+                direction -> new MoveCommand(player, direction, world::canMoveTo),
+                new ShootCommand(player, world::add)));
         for (Tank tank : computerTanks) {
             List<Runnable> commands = new ArrayList<>();
             for (Direction direction : Direction.values()) {
@@ -92,9 +91,9 @@ public final class GameSceneBuilder {
             }
             commands.add(new ShootCommand(tank, world::add));
             strategies.add(new RandomTankController(() -> tank.isDestroyed() || tank.isMoving(),
-                    commands, random, pending::add));
+                    commands, random, world::getElapsedSeconds));
         }
-        return new TankControls(strategies, pending);
+        return new TankControls(strategies);
     }
 
     private Tank createPlayer(LevelLayout layout) {
@@ -119,11 +118,11 @@ public final class GameSceneBuilder {
         computerTanks.forEach(world::add);
     }
 
-    private Runnable createInputHandler(Input input, TankControls controls, ToggleHealthBarsCommand toggleHealthBars) {
+    static Runnable createInputHandler(Input input, TankControls controls, ToggleHealthBarsCommand toggleHealthBars) {
         KeyboardController keyboard = new KeyboardController();
         keyboard.bindJustPressed(toggleHealthBars, L);
         return () -> {
-            keyboard.handleInput(input);
+            keyboard.handleInput(input, controls::submit);
             controls.controlTanks();
         };
     }
