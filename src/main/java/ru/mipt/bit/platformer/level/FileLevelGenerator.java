@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Адаптер {@link LevelGenerator}. Читает карту из текстового файла.
+ * Infrastructure. Адаптер порта {@link LevelGenerator}.
+ * Читает текстовую карту через {@link FileHandle} из libGDX.
  */
 public final class FileLevelGenerator implements LevelGenerator {
     private final FileHandle file;

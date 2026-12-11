@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Обрабатывает столкновения и их последствия при обновлении {@link GameWorld}.
+ * Domain. Обрабатывает столкновения и их последствия при обновлении {@link GameWorld}.
  */
 public final class CombatSystem {
     private final GameWorld world;

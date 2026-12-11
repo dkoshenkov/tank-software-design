@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
 /**
- * Внутриигровая реализация {@link TankControlStrategy}.
+ * Application. Реализует {@link TankControlStrategy} для компьютерного танка.
  * Выбирает из готовых команд.
  * В игровой сессии время поступает из мира, конструктор
  * без источника времени напрямую использует {@link System#nanoTime()}.

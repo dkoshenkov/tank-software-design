@@ -15,8 +15,9 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Ведёт игровое время и отслеживает объекты на уровне.
- * Сообщает об их появлении и удалении через {@link WorldListener}.
+ * Domain. Ведёт игровое время и отслеживает объекты на уровне.
+ * Сообщает об их добавлении и удалении через выходной порт {@link WorldListener}.
+ * Для проверки доступности клеток использует {@link GridPoint2} из libGDX.
  */
 public class GameWorld {
     private final List<Updatable> updatables = new ArrayList<>();

@@ -13,9 +13,10 @@ import java.util.function.Function;
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
 /**
- * Графический адаптер получает события через {@link WorldListener}
- * и обновляет набор представлений.
- * При вызове {@link #render()} рисует карту и объекты через libGDX.
+ * Infrastructure. Графический адаптер реализует {@link WorldListener}
+ * и обновляет набор представлений при добавлении и удалении объектов.
+ * Сессия отдельно вызывает {@link #render()} через {@link Runnable},
+ * чтобы отрисовать карту и объекты средствами libGDX.
  */
 public final class GameWorldRenderer implements WorldListener {
     private final Batch batch;

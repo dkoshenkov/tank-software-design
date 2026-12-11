@@ -3,7 +3,7 @@ package ru.mipt.bit.platformer.input;
 import java.util.function.Consumer;
 
 /**
- * Выходной порт приложения для опроса источника команд.
+ * Application. Выходной порт для опроса источника команд.
  * {@link TankControls} вызывает стратегию и передаёт ей приёмник команд текущего кадра.
  */
 public interface TankControlStrategy {

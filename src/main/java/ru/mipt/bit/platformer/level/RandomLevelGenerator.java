@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Адаптер {@link LevelGenerator}. Создаёт случайную карту.
+ * Infrastructure. Адаптер порта {@link LevelGenerator}.
+ * Создаёт случайную карту в памяти с помощью {@link Random}.
  */
 public final class RandomLevelGenerator implements LevelGenerator {
     private final int width;

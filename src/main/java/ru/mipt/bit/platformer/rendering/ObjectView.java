@@ -3,7 +3,7 @@ package ru.mipt.bit.platformer.rendering;
 import com.badlogic.gdx.graphics.g2d.Batch;
 
 /**
- * Внутренний контракт графического адаптера.
+ * Infrastructure. Внутренний контракт графического адаптера.
  * {@link GameWorldRenderer} передаёт представлению объекта
  * {@link Batch} из libGDX. Домен этот интерфейс не использует.
  */

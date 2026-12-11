@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Загружает ресурсы карты и текстуры через libGDX.
+ * Infrastructure. Загружает ресурсы карты и текстуры через libGDX.
  * Подбирает представление для каждого типа игрового объекта
  * собирает {@link GameWorldRenderer}.
  */
