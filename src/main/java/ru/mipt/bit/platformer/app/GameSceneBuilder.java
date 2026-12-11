@@ -15,6 +15,7 @@ import ru.mipt.bit.platformer.model.Updatable;
 import ru.mipt.bit.platformer.model.level.LevelBounds;
 import ru.mipt.bit.platformer.model.level.LevelLayout;
 import ru.mipt.bit.platformer.model.obstacle.Tree;
+import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
 import ru.mipt.bit.platformer.rendering.GameWorldRenderer;
 import ru.mipt.bit.platformer.world.GameWorld;
@@ -62,13 +63,17 @@ public final class GameSceneBuilder {
                 ownedResources);
     }
 
-    private TankControls createTankControls(Input input, Tank player, List<Tank> computerTanks,
-                                            GameWorld world, Random random) {
+    static TankControls createTankControls(Input input, Tank player, List<Tank> computerTanks,
+                                           GameWorld world, Random random) {
         List<TankControlStrategy> strategies = new ArrayList<>();
         strategies.add(new TankKeyboardController(input, direction ->
                 new MoveCommand(player, direction, world::canMoveTo).run()));
         for (Tank tank : computerTanks) {
-            strategies.add(new RandomTankController(tank, world::canMoveTo, random));
+            List<Runnable> commands = new ArrayList<>();
+            for (Direction direction : Direction.values()) {
+                commands.add(new MoveCommand(tank, direction, world::canMoveTo));
+            }
+            strategies.add(new RandomTankController(tank::isMoving, commands, random));
         }
         return new TankControls(strategies);
     }

@@ -1,38 +1,29 @@
 package ru.mipt.bit.platformer.input.ai;
 
-import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.input.TankControlStrategy;
-import ru.mipt.bit.platformer.input.command.MoveCommand;
-import ru.mipt.bit.platformer.model.tank.Direction;
-import ru.mipt.bit.platformer.model.tank.Tank;
 
+import java.util.List;
 import java.util.Random;
-import java.util.function.Predicate;
+import java.util.function.BooleanSupplier;
 
 public final class RandomTankController implements TankControlStrategy {
-    private final Tank tank;
+    private final BooleanSupplier isMoving;
+    private final List<Runnable> commands;
     private final Random random;
-    private final MoveCommand[] commands;
 
-    public RandomTankController(Tank tank, Predicate<GridPoint2> canMoveTo, Random random) {
-        this.tank = tank;
-        this.random = random;
-        commands = createCommands(tank, canMoveTo);
-    }
-
-    private MoveCommand[] createCommands(Tank tank, Predicate<GridPoint2> canMoveTo) {
-        Direction[] directions = Direction.values();
-        MoveCommand[] commands = new MoveCommand[directions.length];
-        for (int i = 0; i < directions.length; i++) {
-            commands[i] = new MoveCommand(tank, directions[i], canMoveTo);
+    public RandomTankController(BooleanSupplier isMoving, List<Runnable> commands, Random random) {
+        if (commands.isEmpty()) {
+            throw new IllegalArgumentException("At least one command is required");
         }
-        return commands;
+        this.isMoving = isMoving;
+        this.commands = List.copyOf(commands);
+        this.random = random;
     }
 
     @Override
     public void controlTank() {
-        if (!tank.isMoving()) {
-            commands[random.nextInt(commands.length)].run();
+        if (!isMoving.getAsBoolean()) {
+            commands.get(random.nextInt(commands.size())).run();
         }
     }
 }
