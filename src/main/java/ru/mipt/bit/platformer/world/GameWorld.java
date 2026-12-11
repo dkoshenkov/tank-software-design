@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+/**
+ * Ведёт игровое время и отслеживает объекты на уровне.
+ * Сообщает об их появлении и удалении через {@link WorldListener}.
+ */
 public class GameWorld {
     private final List<Updatable> updatables = new ArrayList<>();
     private final TileBounds tileBounds;

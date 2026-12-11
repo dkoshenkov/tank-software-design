@@ -9,7 +9,9 @@ import java.util.function.Function;
 import static com.badlogic.gdx.Input.Keys.*;
 
 /**
- * Адаптер {@link TankControlStrategy}. По нажатию клавиш даёт танку команду ехать или стрелять.
+ * Адаптер ввода для {@link TankControlStrategy}.
+ * Читает клавиши через {@link Input}
+ * из libGDX и передаёт связанные с ними команды в приёмник текущего кадра.
  */
 public class TankKeyboardController implements TankControlStrategy {
     private final Input input;

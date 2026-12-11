@@ -3,7 +3,9 @@ package ru.mipt.bit.platformer.rendering;
 import com.badlogic.gdx.graphics.g2d.Batch;
 
 /**
- * Рисует один игровой объект.
+ * Внутренний контракт графического адаптера.
+ * {@link GameWorldRenderer} передаёт представлению объекта
+ * {@link Batch} из libGDX. Домен этот интерфейс не использует.
  */
 public interface ObjectView {
     void render(Batch batch);

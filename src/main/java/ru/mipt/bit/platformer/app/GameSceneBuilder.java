@@ -28,6 +28,10 @@ import java.util.Random;
 
 import static com.badlogic.gdx.Input.Keys.L;
 
+/**
+ * Точка сборки сцены. Связывает игровой мир с адаптерами управления и отрисовки.
+ * Напрямую использует {@link Input} и {@link Disposable} из libGDX.
+ */
 public final class GameSceneBuilder {
     private static final int RANDOM_TANK_COUNT = 3;
 
