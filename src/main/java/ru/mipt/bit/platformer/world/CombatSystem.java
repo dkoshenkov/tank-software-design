@@ -18,13 +18,13 @@ public final class CombatSystem {
 
     public CombatSystem(GameWorld world) {
         this.world = world;
-        world.configure(this::accepts, this::objectAdded, this::update);
+        world.configure(object -> !isDestroyed(object), this::objectAdded, this::update);
         removeDestroyedObjects();
         resolveBulletCollisions();
     }
 
-    private boolean accepts(TilePosition object) {
-        return !(object instanceof Damageable) || !((Damageable) object).isDestroyed();
+    private static boolean isDestroyed(TilePosition object) {
+        return object instanceof Damageable && ((Damageable) object).isDestroyed();
     }
 
     private void objectAdded(TilePosition object) {
@@ -35,7 +35,7 @@ public final class CombatSystem {
 
     private void removeDestroyedObjects() {
         for (TilePosition object : world.objects()) {
-            if (!accepts(object)) {
+            if (isDestroyed(object)) {
                 world.remove(object);
             }
         }
