@@ -8,6 +8,11 @@ import java.util.function.Function;
 
 import static com.badlogic.gdx.Input.Keys.*;
 
+/**
+ * Infrastructure. Адаптер ввода для {@link TankControlStrategy}.
+ * Читает клавиши через {@link Input} из libGDX
+ * и передаёт связанные с ними команды в приёмник текущего кадра.
+ */
 public class TankKeyboardController implements TankControlStrategy {
     private final Input input;
     private final KeyboardController keyboardController = new KeyboardController();

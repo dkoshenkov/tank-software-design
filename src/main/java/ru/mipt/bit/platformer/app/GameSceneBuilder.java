@@ -18,23 +18,43 @@ import ru.mipt.bit.platformer.model.level.LevelLayout;
 import ru.mipt.bit.platformer.model.obstacle.Tree;
 import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
+import ru.mipt.bit.platformer.model.tank.TankDefaults;
+import ru.mipt.bit.platformer.model.tank.TankStateResolver;
 import ru.mipt.bit.platformer.rendering.GameWorldRenderer;
 import ru.mipt.bit.platformer.world.CombatSystem;
 import ru.mipt.bit.platformer.world.GameWorld;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 import static com.badlogic.gdx.Input.Keys.L;
 
+/**
+ * Точка сборки сцены на границе Application и Infrastructure.
+ * Получает карту через {@link LevelGenerator}, создаёт контроллеры
+ * и подписывает {@link GameWorldRenderer} на события мира.
+ * Напрямую использует {@link Input}, {@link GridPoint2} и {@link Disposable} из libGDX.
+ */
 public final class GameSceneBuilder {
     private static final int RANDOM_TANK_COUNT = 3;
 
     private final LevelGenerator levelGenerator;
+    private final TankStateResolver stateResolver;
 
     public GameSceneBuilder(LevelGenerator levelGenerator) {
+        this(levelGenerator, TankDefaults.BY_HEALTH);
+    }
+
+    /**
+     * Собирает сцену с выбранным правилом состояния танков.
+     * @param levelGenerator генератор карты и начальной позиции игрока
+     * @param stateResolver общее правило выбора состояния для игрока и компьютерных танков
+     */
+    public GameSceneBuilder(LevelGenerator levelGenerator, TankStateResolver stateResolver) {
         this.levelGenerator = levelGenerator;
+        this.stateResolver = Objects.requireNonNull(stateResolver);
     }
 
     public GameSession build(Input input) {
@@ -96,16 +116,16 @@ public final class GameSceneBuilder {
         return new TankControls(strategies);
     }
 
-    private Tank createPlayer(LevelLayout layout) {
+    Tank createPlayer(LevelLayout layout) {
         GridPoint2 position = layout.getPlayerPosition();
-        return new Tank(position.x, position.y);
+        return new Tank(position.x, position.y, stateResolver);
     }
 
-    static List<Tank> spawnComputerTanks(LevelLayout layout, Random random) {
+    List<Tank> spawnComputerTanks(LevelLayout layout, Random random) {
         List<GridPoint2> positions = new RandomSpawnPositions().select(layout, RANDOM_TANK_COUNT, random);
         List<Tank> tanks = new ArrayList<>();
         for (GridPoint2 position : positions) {
-            tanks.add(new Tank(position.x, position.y));
+            tanks.add(new Tank(position.x, position.y, stateResolver));
         }
         return tanks;
     }

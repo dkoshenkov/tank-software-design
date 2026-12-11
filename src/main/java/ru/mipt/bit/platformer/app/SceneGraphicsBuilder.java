@@ -30,6 +30,11 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+/**
+ * Infrastructure. Загружает ресурсы карты и текстуры через libGDX.
+ * Подбирает представление для каждого типа игрового объекта
+ * собирает {@link GameWorldRenderer}.
+ */
 public final class SceneGraphicsBuilder {
     public GameWorldRenderer build(LevelLayout layout, MotionState player,
                                    List<Disposable> ownedResources, BooleanSupplier healthBarsVisible) {

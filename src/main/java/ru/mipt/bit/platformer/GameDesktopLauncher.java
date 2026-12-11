@@ -14,6 +14,11 @@ import ru.mipt.bit.platformer.level.RandomLevelGenerator;
 
 import java.util.Random;
 
+/**
+ * Infrastructure. Входной адаптер libGDX выбирает реализацию {@link LevelGenerator}
+ * и передаёт время кадра в {@link GameSession#renderFrame(float)}.
+ * Управление окном напрямую зависит от LWJGL и GLFW.
+ */
 public class GameDesktopLauncher extends ApplicationAdapter {
     private final String levelPath;
     private GameSession session;

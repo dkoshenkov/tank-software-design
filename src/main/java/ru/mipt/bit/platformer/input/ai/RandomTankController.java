@@ -8,6 +8,12 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
+/**
+ * Application. Реализует {@link TankControlStrategy} для компьютерного танка.
+ * Выбирает из готовых команд.
+ * В игровой сессии время поступает из мира, конструктор
+ * без источника времени напрямую использует {@link System#nanoTime()}.
+ */
 public final class RandomTankController implements TankControlStrategy {
     private static final double MIN_DECISION_INTERVAL_SECONDS = 1.2;
     private static final double MAX_DECISION_INTERVAL_SECONDS = 1.8;

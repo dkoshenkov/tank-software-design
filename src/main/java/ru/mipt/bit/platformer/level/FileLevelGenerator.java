@@ -8,6 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Infrastructure. Адаптер порта {@link LevelGenerator}.
+ * Читает текстовую карту через {@link FileHandle} из libGDX.
+ */
 public final class FileLevelGenerator implements LevelGenerator {
     private final FileHandle file;
 
