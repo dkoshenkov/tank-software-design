@@ -2,7 +2,6 @@ package ru.mipt.bit.platformer.app;
 
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.model.level.LevelLayout;
-import ru.mipt.bit.platformer.model.tank.Tank;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,14 +10,14 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-public final class RandomTankSpawner {
-    public List<Tank> spawn(LevelLayout layout, int count, Random random) {
+public final class RandomSpawnPositions {
+    public List<GridPoint2> select(LevelLayout layout, int count, Random random) {
         if (count < 0) {
-            throw new IllegalArgumentException("Tank count must not be negative");
+            throw new IllegalArgumentException("Position count must not be negative");
         }
         List<GridPoint2> freeTiles = findFreeTiles(layout);
         Collections.shuffle(freeTiles, random);
-        return createTanks(freeTiles, count);
+        return List.copyOf(freeTiles.subList(0, Math.min(count, freeTiles.size())));
     }
 
     private List<GridPoint2> findFreeTiles(LevelLayout layout) {
@@ -34,14 +33,5 @@ public final class RandomTankSpawner {
             }
         }
         return freeTiles;
-    }
-
-    private List<Tank> createTanks(List<GridPoint2> freeTiles, int count) {
-        List<Tank> tanks = new ArrayList<>();
-        for (int i = 0; i < Math.min(count, freeTiles.size()); i++) {
-            GridPoint2 tile = freeTiles.get(i);
-            tanks.add(new Tank(tile.x, tile.y));
-        }
-        return tanks;
     }
 }

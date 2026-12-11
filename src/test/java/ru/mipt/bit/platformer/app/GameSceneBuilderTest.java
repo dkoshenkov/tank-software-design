@@ -5,6 +5,7 @@ import org.junit.Test;
 import ru.mipt.bit.platformer.input.TankControls;
 import ru.mipt.bit.platformer.input.keyboard.TestInput;
 import ru.mipt.bit.platformer.model.level.LevelBounds;
+import ru.mipt.bit.platformer.model.level.LevelLayout;
 import ru.mipt.bit.platformer.model.obstacle.Tree;
 import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
@@ -13,12 +14,23 @@ import ru.mipt.bit.platformer.world.GameWorld;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static com.badlogic.gdx.Input.Keys.RIGHT;
 import static com.badlogic.gdx.Input.Keys.UP;
 import static org.junit.Assert.*;
 
 public class GameSceneBuilderTest {
+    @Test public void createsOneComputerTankPerAvailablePositionOnSmallMap() {
+        LevelLayout layout = new LevelLayout(3, 1, new GridPoint2(0, 0), List.of());
+
+        List<Tank> tanks = GameSceneBuilder.spawnComputerTanks(layout, new Random(0));
+
+        assertEquals(2, tanks.size());
+        assertEquals(Set.of(new GridPoint2(1, 0), new GridPoint2(2, 0)),
+                Set.of(tanks.get(0).getTileCoordinates(), tanks.get(1).getTileCoordinates()));
+    }
+
     @Test public void playerMovesFirstAndAiWaitsUntilContestedCellIsReleased() {
         Tank player = new Tank(0, 0);
         Tank computer = new Tank(2, 0);

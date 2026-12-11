@@ -83,8 +83,13 @@ public final class GameSceneBuilder {
         return new Tank(position.x, position.y);
     }
 
-    private List<Tank> spawnComputerTanks(LevelLayout layout, Random random) {
-        return new RandomTankSpawner().spawn(layout, RANDOM_TANK_COUNT, random);
+    static List<Tank> spawnComputerTanks(LevelLayout layout, Random random) {
+        List<GridPoint2> positions = new RandomSpawnPositions().select(layout, RANDOM_TANK_COUNT, random);
+        List<Tank> tanks = new ArrayList<>();
+        for (GridPoint2 position : positions) {
+            tanks.add(new Tank(position.x, position.y));
+        }
+        return tanks;
     }
 
     private List<Tank> collectTanks(Tank player, List<Tank> computerTanks) {

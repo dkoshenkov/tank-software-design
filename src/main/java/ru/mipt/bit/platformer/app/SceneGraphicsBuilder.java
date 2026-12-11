@@ -8,9 +8,9 @@ import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.utils.Disposable;
 
 import ru.mipt.bit.platformer.assets.LevelMapAssets;
+import ru.mipt.bit.platformer.model.MotionState;
+import ru.mipt.bit.platformer.model.TilePosition;
 import ru.mipt.bit.platformer.model.level.LevelLayout;
-import ru.mipt.bit.platformer.model.obstacle.Tree;
-import ru.mipt.bit.platformer.model.tank.Tank;
 import ru.mipt.bit.platformer.rendering.GameWorldRenderer;
 import ru.mipt.bit.platformer.rendering.LevelMapRenderer;
 import ru.mipt.bit.platformer.rendering.ObjectView;
@@ -22,14 +22,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneGraphicsBuilder {
-    public GameWorldRenderer build(LevelLayout layout, List<Tank> tanks, List<Tree> trees,
-                                   List<Disposable> ownedResources) {
+    public GameWorldRenderer build(LevelLayout layout, List<? extends MotionState> tanks,
+                                   List<? extends TilePosition> trees, List<Disposable> ownedResources) {
         LevelMapAssets assets = new LevelMapAssets("level.tmx", layout.getWidth(), layout.getHeight());
         ownedResources.add(assets);
         TilePositioning positioning = createTilePositioning(assets);
         Batch batch = new SpriteBatch();
         ownedResources.add(batch);
-        List<ObjectView> views = createViews(tanks, trees, positioning, ownedResources);
+        TextureRegion tankTexture = loadTexture("images/tank_blue.png", ownedResources);
+        TextureRegion treeTexture = loadTexture("images/greenTree.png", ownedResources);
+        List<ObjectView> views = createViews(tanks, trees, positioning, tankTexture, treeTexture);
         LevelMapRenderer mapRenderer = new LevelMapRenderer(batch, assets);
         ownedResources.add(mapRenderer);
         return new GameWorldRenderer(batch, mapRenderer::render, views);
@@ -40,29 +42,15 @@ public final class SceneGraphicsBuilder {
         return new TilePositioning(groundLayer.getTileWidth(), groundLayer.getTileHeight());
     }
 
-    private List<ObjectView> createViews(List<Tank> tanks, List<Tree> trees, TilePositioning positioning,
-                                        List<Disposable> ownedResources) {
-        TextureRegion tankTexture = loadTexture("images/tank_blue.png", ownedResources);
-        TextureRegion treeTexture = loadTexture("images/greenTree.png", ownedResources);
-        List<ObjectView> views = createTankViews(tanks, tankTexture, positioning);
-        views.addAll(createTreeViews(trees, treeTexture, positioning));
-        return views;
-    }
-
-    private List<ObjectView> createTankViews(List<Tank> tanks, TextureRegion texture,
-                                             TilePositioning positioning) {
-        List<ObjectView> views = new ArrayList<>();
-        for (Tank tank : tanks) {
-            views.add(new TankRenderer(tank, texture, positioning));
+    static List<ObjectView> createViews(List<? extends MotionState> tanks, List<? extends TilePosition> trees,
+                                        TilePositioning positioning, TextureRegion tankTexture,
+                                        TextureRegion treeTexture) {
+        List<ObjectView> views = new ArrayList<>(tanks.size() + trees.size());
+        for (MotionState tank : tanks) {
+            views.add(new TankRenderer(tank, tankTexture, positioning));
         }
-        return views;
-    }
-
-    private List<ObjectView> createTreeViews(List<Tree> trees, TextureRegion texture,
-                                             TilePositioning positioning) {
-        List<ObjectView> views = new ArrayList<>();
-        for (Tree tree : trees) {
-            views.add(new ObstacleRenderer(tree, texture, positioning));
+        for (TilePosition tree : trees) {
+            views.add(new ObstacleRenderer(tree, treeTexture, positioning));
         }
         return views;
     }
