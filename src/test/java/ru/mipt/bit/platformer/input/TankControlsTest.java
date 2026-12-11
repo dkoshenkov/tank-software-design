@@ -2,12 +2,16 @@ package ru.mipt.bit.platformer.input;
 
 import com.badlogic.gdx.math.GridPoint2;
 import org.junit.Test;
+import ru.mipt.bit.platformer.input.ai.RandomTankController;
+import ru.mipt.bit.platformer.input.command.MoveCommand;
+import ru.mipt.bit.platformer.input.keyboard.TankKeyboardController;
 import ru.mipt.bit.platformer.input.keyboard.TestInput;
 import ru.mipt.bit.platformer.model.level.LevelBounds;
 import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
 import ru.mipt.bit.platformer.world.GameWorld;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -16,6 +20,18 @@ import static com.badlogic.gdx.Input.Keys.UP;
 import static org.junit.Assert.*;
 
 public class TankControlsTest {
+    @Test public void controlTanksRunsStrategiesInOrder() {
+        List<String> calls = new ArrayList<>();
+        TankControlStrategy first = () -> calls.add("first");
+        TankControlStrategy second = () -> calls.add("second");
+        TankControls controls = new TankControls(List.of(first, second));
+
+        controls.controlTanks();
+        assertEquals(List.of("first", "second"), calls);
+        controls.controlTanks();
+        assertEquals(List.of("first", "second", "first", "second"), calls);
+    }
+
     @Test public void playerMovesFirstAndAiWaitsUntilContestedCellIsReleased() {
         Tank player = new Tank(0, 0);
         Tank computer = new Tank(2, 0);
@@ -28,8 +44,10 @@ public class TankControlsTest {
                 return Direction.LEFT.ordinal();
             }
         };
-        TankControls controls = new TankControls(
-                input.input, player, List.of(computer), world::canMoveTo, random);
+        TankControls controls = new TankControls(List.of(
+                new TankKeyboardController(input.input, direction ->
+                        new MoveCommand(player, direction, world::canMoveTo).run()),
+                new RandomTankController(computer, world::canMoveTo, random)));
 
         input.held.add(RIGHT);
         controls.controlTanks();

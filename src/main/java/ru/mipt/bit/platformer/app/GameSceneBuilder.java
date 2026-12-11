@@ -4,7 +4,11 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.utils.Disposable;
 
+import ru.mipt.bit.platformer.input.TankControlStrategy;
 import ru.mipt.bit.platformer.input.TankControls;
+import ru.mipt.bit.platformer.input.ai.RandomTankController;
+import ru.mipt.bit.platformer.input.command.MoveCommand;
+import ru.mipt.bit.platformer.input.keyboard.TankKeyboardController;
 import ru.mipt.bit.platformer.level.LevelGenerator;
 import ru.mipt.bit.platformer.model.TileBlocker;
 import ru.mipt.bit.platformer.model.Updatable;
@@ -49,13 +53,24 @@ public final class GameSceneBuilder {
 
         GameWorld world = createWorld(layout, tanks, trees);
         GameWorldRenderer worldRenderer = new SceneGraphicsBuilder().build(layout, tanks, trees, ownedResources);
-        TankControls controls = new TankControls(input, player, computerTanks, world::canMoveTo, random);
+        TankControls controls = createTankControls(input, player, computerTanks, world, random);
 
         return new GameSession(
                 world,
                 controls::controlTanks,
                 worldRenderer::render,
                 ownedResources);
+    }
+
+    private TankControls createTankControls(Input input, Tank player, List<Tank> computerTanks,
+                                            GameWorld world, Random random) {
+        List<TankControlStrategy> strategies = new ArrayList<>();
+        strategies.add(new TankKeyboardController(input, direction ->
+                new MoveCommand(player, direction, world::canMoveTo).run()));
+        for (Tank tank : computerTanks) {
+            strategies.add(new RandomTankController(tank, world::canMoveTo, random));
+        }
+        return new TankControls(strategies);
     }
 
     private Tank createPlayer(LevelLayout layout) {
