@@ -9,6 +9,8 @@ import ru.mipt.bit.platformer.model.level.LevelLayout;
 import ru.mipt.bit.platformer.model.obstacle.Tree;
 import ru.mipt.bit.platformer.model.tank.Direction;
 import ru.mipt.bit.platformer.model.tank.Tank;
+import ru.mipt.bit.platformer.model.tank.TankDefaults;
+import ru.mipt.bit.platformer.model.tank.TankStateResolver;
 import ru.mipt.bit.platformer.world.GameWorld;
 
 import java.util.ArrayList;
@@ -21,10 +23,27 @@ import static com.badlogic.gdx.Input.Keys.UP;
 import static org.junit.Assert.*;
 
 public class GameSceneBuilderTest {
+    @Test public void appliesCustomStateRuleToPlayerAndComputerTanks() {
+        LevelLayout layout = new LevelLayout(3, 1, new GridPoint2(0, 0), List.of());
+        TankStateResolver alwaysHeavy = (health, maxHealth) -> TankDefaults.BY_HEALTH.resolve(0, maxHealth);
+        GameSceneBuilder builder = new GameSceneBuilder(() -> layout, alwaysHeavy);
+
+        Tank player = builder.createPlayer(layout);
+        List<Tank> computers = builder.spawnComputerTanks(layout, new Random(0));
+
+        assertEquals(100, player.getHealth());
+        player.shoot(bullet -> fail("Player ignored the custom state"));
+        assertEquals(2, computers.size());
+        for (Tank computer : computers) {
+            assertEquals(100, computer.getHealth());
+            computer.shoot(bullet -> fail("Computer ignored the custom state"));
+        }
+    }
+
     @Test public void createsOneComputerTankPerAvailablePositionOnSmallMap() {
         LevelLayout layout = new LevelLayout(3, 1, new GridPoint2(0, 0), List.of());
 
-        List<Tank> tanks = GameSceneBuilder.spawnComputerTanks(layout, new Random(0));
+        List<Tank> tanks = new GameSceneBuilder(() -> layout).spawnComputerTanks(layout, new Random(0));
 
         assertEquals(2, tanks.size());
         assertEquals(Set.of(new GridPoint2(1, 0), new GridPoint2(2, 0)),

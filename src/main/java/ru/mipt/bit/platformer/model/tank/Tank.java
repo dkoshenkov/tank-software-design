@@ -8,21 +8,23 @@ import ru.mipt.bit.platformer.model.TileBlocker;
 import ru.mipt.bit.platformer.model.Updatable;
 import ru.mipt.bit.platformer.model.bullet.Bullet;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import static com.badlogic.gdx.math.MathUtils.clamp;
 
+/**
+ * Domain. Хранит состояние танка и применяет правила движения и получения урона.
+ * Использует {@link GridPoint2} и {@code MathUtils.clamp} из libGDX.
+ */
 public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
     private static final float MOVEMENT_START = 0f;
     private static final float MOVEMENT_COMPLETE = 1f;
-    private static final float DEFAULT_MOVE_DURATION_SECONDS = 0.4f;
-    private static final int DEFAULT_HEALTH = 100;
-    private static final int DEFAULT_BULLET_DAMAGE = 30;
 
     private int health;
     private final int maxHealth;
-    private TankState state;
+    private final TankStateResolver stateResolver;
     private final int bulletDamage;
     private final GridPoint2 tileCoordinates;
     private final GridPoint2 destinationTileCoordinates;
@@ -31,23 +33,44 @@ public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
     private Direction direction = Direction.RIGHT;
 
     public Tank(int tileX, int tileY) {
-        this(tileX, tileY, DEFAULT_MOVE_DURATION_SECONDS);
+        this(tileX, tileY, TankDefaults.MOVE_DURATION_SECONDS);
+    }
+
+    public Tank(int tileX, int tileY, TankStateResolver stateResolver) {
+        this(tileX, tileY, TankDefaults.MOVE_DURATION_SECONDS, TankDefaults.HEALTH,
+                TankDefaults.BULLET_DAMAGE, stateResolver);
     }
 
     public Tank(int tileX, int tileY, float moveDurationSeconds) {
-        this(tileX, tileY, moveDurationSeconds, DEFAULT_HEALTH);
+        this(tileX, tileY, moveDurationSeconds, TankDefaults.HEALTH);
     }
 
     public Tank(int tileX, int tileY, float moveDurationSeconds, int health) {
-        this(tileX, tileY, moveDurationSeconds, health, DEFAULT_BULLET_DAMAGE);
+        this(tileX, tileY, moveDurationSeconds, health, TankDefaults.BULLET_DAMAGE);
     }
 
     public Tank(int tileX, int tileY, float moveDurationSeconds, int health, int bulletDamage) {
+        this(tileX, tileY, moveDurationSeconds, health, bulletDamage, TankDefaults.BY_HEALTH);
+    }
+
+    /**
+     * Создаёт танк с заданным правилом выбора состояния.
+     * Конструкторы без явного правила используют {@link TankDefaults#BY_HEALTH}.
+     *
+     * @param tileX начальная координата по горизонтали
+     * @param tileY начальная координата по вертикали
+     * @param moveDurationSeconds базовое время перехода на соседнюю клетку в секундах
+     * @param health начальное и максимальное здоровье
+     * @param bulletDamage урон одного попадания
+     * @param stateResolver правило выбора активного состояния
+     */
+    public Tank(int tileX, int tileY, float moveDurationSeconds, int health, int bulletDamage,
+                TankStateResolver stateResolver) {
         validateParameters(moveDurationSeconds, health, bulletDamage);
         this.bulletDamage = bulletDamage;
-        this.health = health;
         this.maxHealth = health;
-        this.state = DamageState.forHealth(health, maxHealth);
+        this.stateResolver = Objects.requireNonNull(stateResolver);
+        setHealth(health);
         tileCoordinates = new GridPoint2(tileX, tileY);
         destinationTileCoordinates = new GridPoint2(tileCoordinates);
         this.moveDurationSeconds = moveDurationSeconds;
@@ -65,6 +88,10 @@ public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
         }
     }
 
+    private TankState resolveState(int health) {
+        return Objects.requireNonNull(stateResolver.resolve(health, maxHealth), "Missing tank state");
+    }
+
     public void tryMove(Direction direction, Predicate<GridPoint2> canMoveTo) {
         if (isDestroyed() || isMoving()) {
             return;
@@ -79,18 +106,28 @@ public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
 
     public void shoot(Consumer<Bullet> registerBullet) {
         if (!isDestroyed()) {
-            state.shoot(() -> registerBullet.accept(new Bullet(this,
+            resolveState(health).shoot(() -> registerBullet.accept(new Bullet(this,
                     direction.getAdjacentTileCoordinates(tileCoordinates), direction, bulletDamage)));
         }
     }
 
     @Override
     public void takeDamage(int damage) {
+        setHealth(healthAfterDamage(damage));
+    }
+
+    private void setHealth(int newHealth) {
+        // Проверяем новое значение до записи, чтобы при ошибке сохранить прежнее здоровье.
+        resolveState(newHealth);
+        health = newHealth;
+    }
+
+    private int healthAfterDamage(int damage) {
         if (damage <= 0) {
             throw new IllegalArgumentException("Damage must be positive");
         }
-        health = (int) Math.max(Integer.MIN_VALUE, (long) health - damage);
-        state = DamageState.forHealth(health, maxHealth);
+        long remainingHealth = (long) health - damage;
+        return (int) Math.max(Integer.MIN_VALUE, remainingHealth);
     }
 
     public int getHealth() {
@@ -108,8 +145,8 @@ public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
 
     @Override
     public void update(float deltaSeconds) {
-        movementProgress = clamp(movementProgress + state.movementIncrement(deltaSeconds, moveDurationSeconds),
-                MOVEMENT_START, MOVEMENT_COMPLETE);
+        float increment = resolveState(health).movementIncrement(deltaSeconds, moveDurationSeconds);
+        movementProgress = clamp(movementProgress + increment, MOVEMENT_START, MOVEMENT_COMPLETE);
         if (!isMoving()) {
             tileCoordinates.set(destinationTileCoordinates);
         }
