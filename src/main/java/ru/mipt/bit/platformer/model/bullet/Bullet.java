@@ -2,19 +2,19 @@ package ru.mipt.bit.platformer.model.bullet;
 
 import com.badlogic.gdx.math.GridPoint2;
 
+import ru.mipt.bit.platformer.model.TileBlocker;
 import ru.mipt.bit.platformer.model.TilePosition;
 import ru.mipt.bit.platformer.model.tank.Direction;
-import ru.mipt.bit.platformer.model.tank.Tank;
 
 public final class Bullet implements TilePosition {
     private static final double SECONDS_PER_TILE = 0.1;
-    private final Tank owner;
+    private final TileBlocker owner;
     private final Direction direction;
     private final int damage;
     private final GridPoint2 position;
     private double elapsed;
 
-    public Bullet(Tank owner, GridPoint2 position, Direction direction, int damage) {
+    public Bullet(TileBlocker owner, GridPoint2 position, Direction direction, int damage) {
         if (damage <= 0) {
             throw new IllegalArgumentException("Bullet damage must be positive");
         }
@@ -39,8 +39,8 @@ public final class Bullet implements TilePosition {
         return SECONDS_PER_TILE - elapsed;
     }
 
-    public boolean isOwnedBy(Tank tank) {
-        return owner == tank;
+    public boolean isOwnedBy(TileBlocker obstacle) {
+        return owner == obstacle;
     }
 
     public int getDamage() {

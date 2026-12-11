@@ -6,6 +6,7 @@ import ru.mipt.bit.platformer.app.GameSceneBuilder;
 import ru.mipt.bit.platformer.input.TankControls;
 import ru.mipt.bit.platformer.input.command.ShootCommand;
 import ru.mipt.bit.platformer.input.keyboard.TestInput;
+import ru.mipt.bit.platformer.model.Damageable;
 import ru.mipt.bit.platformer.model.TilePosition;
 import ru.mipt.bit.platformer.model.bullet.Bullet;
 import ru.mipt.bit.platformer.model.level.LevelBounds;
@@ -29,6 +30,56 @@ public class ShootingTest {
             public void objectAdded(TilePosition object) { visible.add(object); }
             public void objectRemoved(TilePosition object) { assertTrue(visible.remove(object)); }
         });
+    }
+
+    @Test public void hitsAndRemovesDamageableObstaclesOtherThanTanks() {
+        Tank shooter = new Tank(0, 0, 0.4f, 2, 2);
+        FragileTree tree = new FragileTree();
+        world.add(shooter);
+        world.add(tree);
+
+        shooter.shoot(world::add);
+        assertEquals(1, tree.health);
+        assertEquals(List.of(shooter, tree), visible);
+        assertFalse(world.canMoveTo(tree.getTileCoordinates()));
+
+        shooter.shoot(world::add);
+        assertTrue(tree.isDestroyed());
+        assertEquals(List.of(shooter), visible);
+        assertTrue(world.canMoveTo(tree.getTileCoordinates()));
+        world.add(tree);
+        assertEquals(List.of(shooter), visible);
+    }
+
+    @Test public void removesExternallyDestroyedObstacleOnUpdate() {
+        FragileTree tree = new FragileTree();
+        world.add(tree);
+        tree.takeDamage(3);
+
+        world.update(0f);
+
+        assertTrue(visible.isEmpty());
+        assertTrue(world.canMoveTo(tree.getTileCoordinates()));
+    }
+
+    @Test public void initialObstaclesSkipDestroyedObjects() {
+        FragileTree tree = new FragileTree();
+        tree.takeDamage(3);
+
+        GameWorld scene = new GameWorld(List.of(), new LevelBounds(2, 1), List.of(tree));
+
+        assertTrue(scene.canMoveTo(tree.getTileCoordinates()));
+    }
+
+    private static final class FragileTree extends Tree implements Damageable {
+        private int health = 3;
+
+        FragileTree() {
+            super(1, 0);
+        }
+
+        @Override public void takeDamage(int damage) { health -= damage; }
+        @Override public boolean isDestroyed() { return health <= 0; }
     }
 
     @Test public void adjacentHitUsesConfiguredDamageAndDeathRequiresNegativeHealth() {

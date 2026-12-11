@@ -2,6 +2,7 @@ package ru.mipt.bit.platformer.model.tank;
 
 import com.badlogic.gdx.math.GridPoint2;
 
+import ru.mipt.bit.platformer.model.Damageable;
 import ru.mipt.bit.platformer.model.MotionState;
 import ru.mipt.bit.platformer.model.TileBlocker;
 import ru.mipt.bit.platformer.model.Updatable;
@@ -12,7 +13,7 @@ import java.util.function.Predicate;
 
 import static com.badlogic.gdx.math.MathUtils.clamp;
 
-public class Tank implements Updatable, MotionState, TileBlocker {
+public class Tank implements Updatable, MotionState, TileBlocker, Damageable {
     private static final float MOVEMENT_START = 0f;
     private static final float MOVEMENT_COMPLETE = 1f;
     private static final float DEFAULT_MOVE_DURATION_SECONDS = 0.4f;
@@ -73,6 +74,7 @@ public class Tank implements Updatable, MotionState, TileBlocker {
         }
     }
 
+    @Override
     public void takeDamage(int damage) {
         if (damage <= 0) {
             throw new IllegalArgumentException("Damage must be positive");
@@ -84,6 +86,7 @@ public class Tank implements Updatable, MotionState, TileBlocker {
         return health;
     }
 
+    @Override
     public boolean isDestroyed() {
         return health < 0;
     }
