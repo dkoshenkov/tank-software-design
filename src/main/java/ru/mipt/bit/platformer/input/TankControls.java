@@ -5,25 +5,40 @@ import java.util.List;
 
 public final class TankControls {
     private final List<TankControlStrategy> strategies;
-    private final List<Runnable> commands;
+    private final List<Runnable> commands = new ArrayList<>();
 
-    public TankControls(List<TankControlStrategy> strategies) {
-        this(strategies, new ArrayList<>());
+    public TankControls() {
+        this(List.of());
     }
 
-    public TankControls(List<TankControlStrategy> strategies, List<Runnable> commands) {
-        this.strategies = List.copyOf(strategies);
-        this.commands = commands;
+    public TankControls(List<TankControlStrategy> strategies) {
+        this.strategies = new ArrayList<>(strategies);
+    }
+
+    public void addStrategy(TankControlStrategy strategy) {
+        strategies.add(strategy);
+    }
+
+    public void submit(Runnable command) {
+        commands.add(command);
     }
 
     public void controlTanks() {
+        List<Runnable> frameCommands = new ArrayList<>(commands);
         commands.clear();
+        collectCommands(frameCommands);
+        executeCommands(frameCommands);
+    }
+
+    private void collectCommands(List<Runnable> frameCommands) {
         for (TankControlStrategy strategy : strategies) {
-            strategy.controlTank();
+            strategy.collectCommands(frameCommands::add);
         }
-        for (Runnable command : commands) {
+    }
+
+    private void executeCommands(List<Runnable> frameCommands) {
+        for (Runnable command : frameCommands) {
             command.run();
         }
-        commands.clear();
     }
 }

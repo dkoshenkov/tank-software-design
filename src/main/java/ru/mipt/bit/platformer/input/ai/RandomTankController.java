@@ -6,32 +6,47 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
 
 public final class RandomTankController implements TankControlStrategy {
+    private static final double MIN_DECISION_INTERVAL_SECONDS = 1.2;
+    private static final double MAX_DECISION_INTERVAL_SECONDS = 1.8;
     private final BooleanSupplier isBlocked;
     private final List<Runnable> commands;
     private final Random random;
-    private final Consumer<Runnable> submit;
+    private final DoubleSupplier timeSeconds;
+    private double nextDecisionAt = Double.NEGATIVE_INFINITY;
 
     public RandomTankController(BooleanSupplier isBlocked, List<Runnable> commands, Random random) {
-        this(isBlocked, commands, random, Runnable::run);
+        this(isBlocked, commands, random, () -> System.nanoTime() / 1_000_000_000.0);
     }
 
     public RandomTankController(BooleanSupplier isBlocked, List<Runnable> commands, Random random,
-                                Consumer<Runnable> submit) {
+                                DoubleSupplier timeSeconds) {
         if (commands.isEmpty()) {
             throw new IllegalArgumentException("At least one command is required");
         }
         this.isBlocked = isBlocked;
         this.commands = List.copyOf(commands);
         this.random = random;
-        this.submit = submit;
+        this.timeSeconds = timeSeconds;
     }
 
     @Override
-    public void controlTank() {
-        if (!isBlocked.getAsBoolean()) {
+    public void collectCommands(Consumer<Runnable> submit) {
+        double now = timeSeconds.getAsDouble();
+        if (canDecide(now)) {
+            scheduleNextDecision(now);
             submit.accept(commands.get(random.nextInt(commands.size())));
         }
+    }
+
+    private boolean canDecide(double now) {
+        return !isBlocked.getAsBoolean() && now >= nextDecisionAt;
+    }
+
+    private void scheduleNextDecision(double now) {
+        nextDecisionAt = now + MIN_DECISION_INTERVAL_SECONDS
+                + random.nextDouble() * (MAX_DECISION_INTERVAL_SECONDS - MIN_DECISION_INTERVAL_SECONDS);
     }
 }

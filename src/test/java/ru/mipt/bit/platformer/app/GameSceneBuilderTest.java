@@ -44,14 +44,14 @@ public class GameSceneBuilderTest {
         controls.controlTanks();
         assertEquals(new GridPoint2(1, 0), player.getDestinationTileCoordinates());
         assertFalse(computer.isMoving());
-        world.update(0.4f);
+        world.update(2f);
 
         input.held.clear();
         input.held.add(UP);
         controls.controlTanks();
         assertEquals(new GridPoint2(1, 1), player.getDestinationTileCoordinates());
         assertFalse(computer.isMoving());
-        world.update(0.4f);
+        world.update(2f);
 
         input.held.clear();
         controls.controlTanks();
@@ -100,6 +100,31 @@ public class GameSceneBuilderTest {
         computer.tryMove(Direction.RIGHT, world::canMoveTo);
         assertTrue(computer.isMoving());
         controls.controlTanks();
+    }
+
+    @Test public void aiPausesOnTheNewTileBeforeIssuingAnotherMove() {
+        Tank player = new Tank(3, 0);
+        Tank computer = new Tank(0, 0);
+        GameWorld world = new GameWorld(List.of(player, computer), new LevelBounds(4, 1),
+                List.of(player, computer));
+        TankControls controls = GameSceneBuilder.createTankControls(
+                new TestInput().input, player, List.of(computer), world, alwaysChoose(Direction.RIGHT));
+
+        controls.controlTanks();
+        world.update(0.2f);
+        controls.controlTanks();
+        assertEquals(new GridPoint2(1, 0), computer.getDestinationTileCoordinates());
+        assertEquals(0.5f, computer.getMovementProgress(), 0f);
+        world.update(0.2f);
+        controls.controlTanks();
+        assertFalse(computer.isMoving());
+        world.update(0.79f);
+        controls.controlTanks();
+        assertEquals(new GridPoint2(1, 0), computer.getTileCoordinates());
+        assertFalse(computer.isMoving());
+        world.update(0.62f);
+        controls.controlTanks();
+        assertEquals(new GridPoint2(2, 0), computer.getDestinationTileCoordinates());
     }
 
     @Test public void aiRespectsObstaclesAndMapEdges() {
