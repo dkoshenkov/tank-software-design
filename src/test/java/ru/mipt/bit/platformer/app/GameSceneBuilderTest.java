@@ -130,9 +130,12 @@ public class GameSceneBuilderTest {
         for (int frame = 0; frame < 500; frame++) {
             controls.controlTanks();
             for (Tank tank : tanks) {
+                if (tank.isDestroyed()) {
+                    continue;
+                }
                 moved |= tank.isMoving();
                 for (Tank other : tanks) {
-                    if (tank != other) {
+                    if (tank != other && !other.isDestroyed()) {
                         assertFalse(other.occupiesTile(tank.getTileCoordinates()));
                         assertFalse(other.occupiesTile(tank.getDestinationTileCoordinates()));
                     }
@@ -149,7 +152,7 @@ public class GameSceneBuilderTest {
         return new Random() {
             @Override
             public int nextInt(int bound) {
-                assertEquals(Direction.values().length, bound);
+                assertEquals(Direction.values().length + 1, bound);
                 return direction.ordinal();
             }
         };
